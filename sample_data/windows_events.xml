@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Events>
+  <Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+    <System>
+      <Provider Name="Microsoft-Windows-Security-Auditing"/>
+      <EventID>4624</EventID>
+      <Level>4</Level>
+      <TimeCreated SystemTime="2026-05-10T07:55:00Z"/>
+      <EventRecordID>100001</EventRecordID>
+      <Computer>DC-PRIMARY</Computer>
+      <Channel>Security</Channel>
+      <Security UserID="S-1-5-21-alice"/>
+    </System>
+    <EventData>
+      <Data Name="SubjectUserName">alice</Data>
+      <Data Name="TargetFilename">System startup - normal boot sequence</Data>
+    </EventData>
+  </Event>
+
+  <Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+    <System>
+      <Provider Name="Microsoft-Windows-Security-Auditing"/>
+      <EventID>4688</EventID>
+      <Level>4</Level>
+      <TimeCreated SystemTime="2026-05-10T09:11:00Z"/>
+      <EventRecordID>100002</EventRecordID>
+      <Computer>SERVER-DB-01</Computer>
+      <Channel>Security</Channel>
+      <Security UserID="S-1-5-21-admin"/>
+    </System>
+    <EventData>
+      <Data Name="SubjectUserName">admin</Data>
+      <Data Name="CommandLine">powershell.exe -EncodedCommand JABjAGwAaQBlAG4AdAA=</Data>
+      <Data Name="Image">C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe</Data>
+    </EventData>
+  </Event>
+
+  <Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+    <System>
+      <Provider Name="Microsoft-Windows-Security-Auditing"/>
+      <EventID>1102</EventID>
+      <Level>1</Level>
+      <TimeCreated SystemTime="2026-05-10T09:25:30Z"/>
+      <EventRecordID>100003</EventRecordID>
+      <Computer>SERVER-DB-01</Computer>
+      <Channel>Security</Channel>
+      <Security UserID="S-1-5-21-admin"/>
+    </System>
+    <EventData>
+      <Data Name="SubjectUserName">admin</Data>
+      <Data Name="TargetFilename">The audit log was cleared</Data>
+    </EventData>
+  </Event>
+
+  <Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+    <System>
+      <Provider Name="Microsoft-Windows-Sysmon"/>
+      <EventID>3</EventID>
+      <Level>4</Level>
+      <TimeCreated SystemTime="2026-05-10T09:20:15Z"/>
+      <EventRecordID>100004</EventRecordID>
+      <Computer>SERVER-DB-01</Computer>
+      <Channel>Microsoft-Windows-Sysmon/Operational</Channel>
+      <Security UserID="S-1-5-21-admin"/>
+    </System>
+    <EventData>
+      <Data Name="Image">C:\Windows\System32\svchost.exe</Data>
+      <Data Name="DestinationHostname">185.141.27.99</Data>
+      <Data Name="QueryName">malicious-c2-server.com</Data>
+    </EventData>
+  </Event>
+
+  <Event xmlns="http://schemas.microsoft.com/win/2004/08/events/event">
+    <System>
+      <Provider Name="Microsoft-Windows-Security-Auditing"/>
+      <EventID>4634</EventID>
+      <Level>4</Level>
+      <TimeCreated SystemTime="2026-05-10T14:10:00Z"/>
+      <EventRecordID>100005</EventRecordID>
+      <Computer>DC-PRIMARY</Computer>
+      <Channel>Security</Channel>
+      <Security UserID="S-1-5-21-alice"/>
+    </System>
+    <EventData>
+      <Data Name="SubjectUserName">alice</Data>
+      <Data Name="TargetFilename">User logoff - normal session end</Data>
+    </EventData>
+  </Event>
+</Events>
+

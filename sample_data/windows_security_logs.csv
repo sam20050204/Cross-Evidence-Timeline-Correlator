@@ -1,0 +1,20 @@
+timestamp,event_type,event_id,severity,actor,host,summary
+2026-05-10T08:00:00Z,Logon,4624,info,alice,WORKSTATION-01,User alice logged on successfully
+2026-05-10T08:05:12Z,Process,4688,info,alice,WORKSTATION-01,cmd.exe launched by alice
+2026-05-10T08:10:30Z,Process,4688,info,alice,WORKSTATION-01,powershell.exe launched by alice
+2026-05-10T08:15:00Z,FileAccess,4663,info,alice,WORKSTATION-01,Accessed file C:\Projects\budget.xlsx
+2026-05-10T08:30:00Z,Logon,4624,info,bob,SERVER-DB-01,User bob logged on to database server
+2026-05-10T08:35:00Z,Process,4688,info,bob,SERVER-DB-01,sqlcmd.exe launched by bob
+2026-05-10T09:00:00Z,Logon,4625,warning,unknown,SERVER-DB-01,Failed logon attempt from unknown user
+2026-05-10T09:01:00Z,Logon,4625,warning,unknown,SERVER-DB-01,Failed logon attempt - brute force suspected
+2026-05-10T09:01:30Z,Logon,4625,warning,unknown,SERVER-DB-01,Failed logon attempt - 3rd attempt in 2 minutes
+2026-05-10T09:05:00Z,Logon,4624,critical,admin,SERVER-DB-01,Admin logon after failed attempts - suspicious
+2026-05-10T09:10:00Z,Process,4688,critical,admin,SERVER-DB-01,powershell.exe -EncodedCommand base64payload executed
+2026-05-10T09:15:00Z,Process,4688,critical,admin,SERVER-DB-01,mimikatz.exe detected - credential dumping malware tool
+2026-05-10T09:20:00Z,Network,5156,warning,admin,SERVER-DB-01,Outbound connection to 185.141.27.99:443 - suspicious C2 callback
+2026-05-10T09:25:00Z,LogClear,1102,critical,admin,SERVER-DB-01,The audit log was cleared by admin
+2026-05-10T11:30:00Z,Logon,4624,info,bob,SERVER-DB-01,User bob logged on normally after gap
+2026-05-10T11:45:00Z,Process,4688,info,bob,SERVER-DB-01,notepad.exe opened by bob
+2026-05-10T14:00:00Z,Logoff,4634,info,alice,WORKSTATION-01,User alice logged off
+2026-05-10T14:05:00Z,Logoff,4634,info,bob,SERVER-DB-01,User bob logged off
+

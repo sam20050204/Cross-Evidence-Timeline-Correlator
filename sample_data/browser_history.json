@@ -1,0 +1,73 @@
+[
+  {
+    "timestamp": "2026-05-10T08:02:00Z",
+    "event_type": "URL Visit",
+    "url": "https://mail.google.com/inbox",
+    "title": "Gmail - Inbox",
+    "severity": "info",
+    "actor": "alice",
+    "host": "WORKSTATION-01",
+    "summary": "User opened Gmail inbox"
+  },
+  {
+    "timestamp": "2026-05-10T08:08:00Z",
+    "event_type": "URL Visit",
+    "url": "https://docs.google.com/spreadsheets/d/abc123",
+    "title": "Q2 Budget Report - Google Sheets",
+    "severity": "info",
+    "actor": "alice",
+    "host": "WORKSTATION-01",
+    "summary": "Opened Q2 Budget spreadsheet"
+  },
+  {
+    "timestamp": "2026-05-10T08:20:00Z",
+    "event_type": "URL Visit",
+    "url": "https://stackoverflow.com/questions/python-subprocess",
+    "title": "How to run shell commands in Python - Stack Overflow",
+    "severity": "info",
+    "actor": "alice",
+    "host": "WORKSTATION-01",
+    "summary": "Searched for running shell commands from Python"
+  },
+  {
+    "timestamp": "2026-05-10T09:08:00Z",
+    "event_type": "Download",
+    "url": "https://github.com/suspicious-repo/payload.exe",
+    "title": "payload.exe download from GitHub",
+    "severity": "warning",
+    "actor": "admin",
+    "host": "SERVER-DB-01",
+    "summary": "Suspicious file download - payload.exe from unknown GitHub repo"
+  },
+  {
+    "timestamp": "2026-05-10T09:12:00Z",
+    "event_type": "URL Visit",
+    "url": "https://185.141.27.99/panel/login",
+    "title": "C2 Panel Login",
+    "severity": "critical",
+    "actor": "admin",
+    "host": "SERVER-DB-01",
+    "summary": "Visited suspected C2 command-and-control panel login page"
+  },
+  {
+    "timestamp": "2026-05-10T09:22:00Z",
+    "event_type": "BrowserAction",
+    "url": "chrome://settings/clearBrowserData",
+    "title": "Clear Browsing Data",
+    "severity": "warning",
+    "actor": "admin",
+    "host": "SERVER-DB-01",
+    "summary": "Browser history cleared and history deleted by admin to destroy evidence"
+  },
+  {
+    "timestamp": "2026-05-10T10:00:00Z",
+    "event_type": "URL Visit",
+    "url": "https://www.wikipedia.org",
+    "title": "Wikipedia",
+    "severity": "info",
+    "actor": "bob",
+    "host": "WORKSTATION-02",
+    "summary": "Normal browsing activity"
+  }
+]
+

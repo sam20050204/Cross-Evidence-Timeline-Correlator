@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>DFIR Forensic Investigation Report</title>
+    <style>
+        @media print { body { -webkit-print-color-adjust: exact; print-color-adjust: exact; } .no-print { display: none; } @page { margin: 15mm; } }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #fff; color: #1a1a2e; line-height: 1.5; padding: 30px; max-width: 1100px; margin: 0 auto; }
+        .cover { text-align: center; padding: 60px 20px; border-bottom: 3px solid #0f3460; margin-bottom: 30px; }
+        .cover h1 { font-size: 32px; color: #0f3460; margin-bottom: 10px; }
+        .cover h2 { font-size: 18px; color: #16213e; font-weight: 400; }
+        .cover .meta { margin-top: 20px; color: #555; font-size: 13px; }
+        .cover .badge { display: inline-block; padding: 6px 18px; background: #0f3460; color: #fff; border-radius: 20px; font-size: 14px; margin-top: 15px; }
+        h2 { font-size: 20px; color: #0f3460; margin: 25px 0 12px; padding-bottom: 6px; border-bottom: 2px solid #e0e0e0; }
+        h3 { font-size: 16px; color: #16213e; margin: 15px 0 8px; }
+        .stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px; }
+        .stat-box { border: 1px solid #ddd; border-radius: 8px; padding: 15px; text-align: center; }
+        .stat-box .num { font-size: 26px; font-weight: 700; color: #0f3460; }
+        .stat-box .label { font-size: 11px; color: #777; margin-top: 3px; }
+        .stat-box.red .num { color: #dc2626; }
+        .stat-box.orange .num { color: #d97706; }
+        .stat-box.green .num { color: #059669; }
+        table { width: 100%; border-collapse: collapse; font-size: 11px; margin-bottom: 20px; }
+        th { background: #f1f5f9; padding: 8px; text-align: left; font-weight: 600; color: #334155; border: 1px solid #ddd; }
+        td { padding: 6px 8px; border: 1px solid #ddd; }
+        tr:nth-child(even) { background: #f8fafc; }
+        .finding-box { border: 1px solid #ddd; border-left: 4px solid #dc2626; border-radius: 6px; padding: 12px; margin-bottom: 10px; }
+        .finding-box.warning { border-left-color: #d97706; }
+        .finding-box .title { font-weight: 600; font-size: 13px; }
+        .finding-box .detail { font-size: 11px; color: #555; margin-top: 4px; }
+        .finding-box .evidence { font-family: monospace; font-size: 11px; color: #0f3460; background: #f1f5f9; padding: 4px 8px; border-radius: 4px; margin-top: 5px; display: inline-block; word-break: break-all; }
+        .finding-box .rec { font-size: 11px; color: #059669; margin-top: 5px; }
+        .footer { margin-top: 40px; padding-top: 15px; border-top: 2px solid #e0e0e0; text-align: center; color: #999; font-size: 11px; }
+        .print-btn { position: fixed; top: 15px; right: 15px; padding: 10px 20px; background: #0f3460; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-size: 14px; }
+        .print-btn:hover { background: #16213e; }
+    </style>
+</head>
+<body>
+    <button class="print-btn no-print" onclick="window.print()">🖨️ Print / Save as PDF</button>
+
+    <div class="cover">
+        <h1>🔍 Digital Forensic Investigation Report</h1>
+        <h2>DFIR Timeline Analysis & Anti-Forensic Detection</h2>
+        <div class="meta">
+            Generated: {{ generated_at }}<br>
+            Tool: DFIR Forensics Timeline Analyzer v1.0
+        </div>
+        <div class="badge">CONFIDENTIAL — FOR AUTHORIZED USE ONLY</div>
+    </div>
+
+    <!-- Executive Summary -->
+    <h2>1. Executive Summary</h2>
+    <div class="stats-grid">
+        <div class="stat-box"><div class="num">{{ stats.total_events }}</div><div class="label">Total Events</div></div>
+        <div class="stat-box green"><div class="num">{{ stats.total_sources }}</div><div class="label">Evidence Sources</div></div>
+        <div class="stat-box red"><div class="num">{{ stats.critical_events }}</div><div class="label">Critical Events</div></div>
+        <div class="stat-box orange"><div class="num">{{ stats.tampered_events }}</div><div class="label">Tampered Events</div></div>
+    </div>
+    <div class="stats-grid">
+        <div class="stat-box"><div class="num">{{ stats.csv_log_count }}</div><div class="label">CSV Log Events</div></div>
+        <div class="stat-box"><div class="num">{{ stats.browser_count }}</div><div class="label">Browser Events</div></div>
+        <div class="stat-box"><div class="num">{{ stats.system_count }}</div><div class="label">System Events</div></div>
+        <div class="stat-box red"><div class="num">{{ stats.total_findings }}</div><div class="label">Tampering Findings</div></div>
+    </div>
+    <p style="font-size:13px;color:#555;margin-bottom:10px">
+        <strong>Timeline Range:</strong>
+        {{ stats.earliest_event_utc or 'N/A' }} → {{ stats.latest_event_utc or 'N/A' }}
+    </p>
+
+    <!-- Evidence Sources -->
+    <h2>2. Evidence Sources</h2>
+    {% if sources %}
+    <table>
+        <tr><th>#</th><th>Filename</th><th>Artifact Type</th><th>Records</th><th>Timezone</th><th>SHA-256 Hash</th><th>Ingested At</th></tr>
+        {% for s in sources %}
+        <tr>
+            <td>{{ loop.index }}</td>
+            <td><strong>{{ s.filename }}</strong></td>
+            <td>{{ s.artifact_type }}</td>
+            <td>{{ s.record_count }}</td>
+            <td>{{ s.detected_timezone }}</td>
+            <td style="font-family:monospace">{{ s.sha256_hash }}</td>
+            <td>{{ s.ingested_at_utc }}</td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+    <p style="color:#999">No evidence sources ingested.</p>
+    {% endif %}
+
+    <!-- Anti-Forensic Findings -->
+    <h2>3. Anti-Forensic Tampering Findings</h2>
+    {% if findings %}
+    <p style="font-size:13px;color:#555;margin-bottom:12px">
+        The automated detection engine identified <strong style="color:#dc2626">{{ findings|length }}</strong> tampering indicator(s) across the ingested evidence.
+    </p>
+    {% for f in findings %}
+    <div class="finding-box {{ f.severity }}">
+        <div class="title">
+            {% if f.severity == 'critical' %}🔴{% else %}🟡{% endif %}
+            [{{ f.rule_code }}] {{ f.title }}
+        </div>
+        <div class="detail">
+            <strong>Category:</strong> {{ f.category }} &nbsp;|&nbsp;
+            <strong>Severity:</strong> {{ f.severity|upper }} &nbsp;|&nbsp;
+            <strong>Time:</strong> {{ f.timestamp_utc }}
+        </div>
+        <div class="detail">{{ f.explanation }}</div>
+        <div class="evidence">{{ f.evidence_excerpt }}</div>
+        <div class="rec">💡 <strong>Recommendation:</strong> {{ f.recommendation }}</div>
+    </div>
+    {% endfor %}
+    {% else %}
+    <p style="color:#059669;font-size:14px">✅ No anti-forensic tampering detected. All events appear authentic.</p>
+    {% endif %}
+
+    <!-- Full Timeline -->
+    <h2>4. Chronological Event Timeline</h2>
+    <p style="font-size:12px;color:#555;margin-bottom:10px">Total: {{ events|length }} events, sorted chronologically (oldest first).</p>
+    {% if events %}
+    <table>
+        <tr><th>#</th><th>Timestamp (UTC)</th><th>Source</th><th>Type</th><th>Event&nbsp;ID</th><th>Actor</th><th>Host</th><th>Summary</th><th>Severity</th><th>Tampered</th></tr>
+        {% for e in events %}
+        <tr{% if e.is_tampered %} style="background:#fff5f5"{% endif %}>
+            <td>{{ loop.index }}</td>
+            <td style="white-space:nowrap;font-family:monospace">{{ e.timestamp_utc }}</td>
+            <td>{{ e.source_name }}</td>
+            <td>{{ e.event_type }}</td>
+            <td>{{ e.event_id }}</td>
+            <td>{{ e.actor }}</td>
+            <td>{{ e.host }}</td>
+            <td>{{ e.summary[:100] }}{% if e.summary|length > 100 %}…{% endif %}</td>
+            <td style="text-align:center">
+                {% if e.severity == 'critical' %}<span style="color:#dc2626;font-weight:700">CRITICAL</span>
+                {% elif e.severity == 'warning' %}<span style="color:#d97706;font-weight:600">WARNING</span>
+                {% else %}INFO{% endif %}
+            </td>
+            <td style="text-align:center">{% if e.is_tampered %}🔴 {{ e.tampering_rule }}{% else %}—{% endif %}</td>
+        </tr>
+        {% endfor %}
+    </table>
+    {% else %}
+    <p style="color:#999">No events in the timeline.</p>
+    {% endif %}
+
+    <div class="footer">
+        <p><strong>DFIR Forensics Timeline Analyzer</strong> — Digital Forensics & Incident Response Tool</p>
+        <p>Report generated on {{ generated_at }} · This is a machine-generated forensic report.</p>
+        <p>CONFIDENTIAL — Unauthorized disclosure is prohibited.</p>
+    </div>
+</body>
+</html>
+

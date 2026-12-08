@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DFIR Forensics Tool — Upload Evidence</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Segoe UI', Arial, sans-serif; background: #0a0e17; color: #e0e6ed; min-height: 100vh; }
+        .header { background: linear-gradient(135deg, #1a1f36, #0d1117); padding: 20px 40px; border-bottom: 2px solid #00d4ff; display: flex; align-items: center; gap: 15px; }
+        .header h1 { font-size: 24px; color: #00d4ff; }
+        .header span { color: #8b95a5; font-size: 14px; }
+        .container { max-width: 700px; margin: 60px auto; padding: 0 20px; }
+        .upload-box { background: #111827; border: 2px dashed #334155; border-radius: 16px; padding: 50px 40px; text-align: center; transition: border-color 0.3s; }
+        .upload-box:hover { border-color: #00d4ff; }
+        .upload-box h2 { font-size: 22px; margin-bottom: 10px; color: #fff; }
+        .upload-box p { color: #8b95a5; margin-bottom: 25px; font-size: 14px; }
+        .upload-icon { font-size: 50px; margin-bottom: 15px; }
+        input[type="file"] { display: none; }
+        .btn { display: inline-block; padding: 12px 30px; border-radius: 8px; font-size: 15px; font-weight: 600; cursor: pointer; border: none; transition: all 0.2s; }
+        .btn-primary { background: #00d4ff; color: #0a0e17; }
+        .btn-primary:hover { background: #00b8e6; transform: translateY(-1px); }
+        .btn-secondary { background: #1e293b; color: #e0e6ed; border: 1px solid #334155; margin-top: 10px; }
+        .btn-secondary:hover { background: #334155; }
+        .file-label { display: inline-block; padding: 12px 30px; background: #1e293b; border: 1px solid #334155; border-radius: 8px; cursor: pointer; font-size: 14px; margin-bottom: 15px; }
+        .file-label:hover { background: #334155; }
+        .file-list { margin: 15px 0; text-align: left; color: #67e8f9; font-size: 13px; }
+        .tz-select { margin: 15px 0; }
+        .tz-select select { background: #1e293b; color: #e0e6ed; border: 1px solid #334155; padding: 8px 15px; border-radius: 6px; font-size: 14px; }
+        .formats { margin-top: 40px; display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
+        .formats span { background: #1e293b; padding: 6px 14px; border-radius: 20px; font-size: 12px; color: #8b95a5; }
+        .flash { padding: 12px 20px; border-radius: 8px; margin-bottom: 20px; font-size: 14px; }
+        .flash.success { background: #064e3b; color: #6ee7b7; border: 1px solid #10b981; }
+        .flash.error { background: #450a0a; color: #fca5a5; border: 1px solid #ef4444; }
+        form { display: inline; }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🔍 DFIR Forensics Tool</h1>
+        <span>Digital Forensics & Incident Response Timeline Analyzer</span>
+    </div>
+    <div class="container">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+        {% for category, message in messages %}
+        <div class="flash {{ category }}">{{ message }}</div>
+        {% endfor %}
+        {% endwith %}
+
+        <form action="/upload" method="post" enctype="multipart/form-data" id="uploadForm">
+            <div class="upload-box" id="dropZone">
+                <div class="upload-icon">📁</div>
+                <h2>Upload Evidence Files</h2>
+                <p>Drag & drop files here or click to browse</p>
+                <label class="file-label" for="fileInput">Choose Files</label>
+                <input type="file" id="fileInput" name="files" multiple accept=".csv,.json,.jsonl,.xml,.evtx,.sqlite,.db,.log,.txt">
+                <div class="file-list" id="fileList"></div>
+                <div class="tz-select">
+                    <label>Default Timezone: </label>
+                    <select name="timezone">
+                        <option value="UTC" selected>UTC</option>
+                        <option value="IST">IST (India +5:30)</option>
+                        <option value="EST">EST (US East -5:00)</option>
+                        <option value="PST">PST (US West -8:00)</option>
+                        <option value="CET">CET (Europe +1:00)</option>
+                        <option value="GMT">GMT</option>
+                    </select>
+                </div>
+                <br>
+                <button type="submit" class="btn btn-primary">🚀 Analyze Files</button>
+            </div>
+        </form>
+        <div style="text-align:center; margin-top:15px;">
+            <a href="/dashboard" class="btn btn-secondary">📊 Go to Dashboard</a>
+            <form action="/clear" method="post" style="display:inline;">
+                <button type="submit" class="btn btn-secondary" onclick="return confirm('Clear all data?')">🗑️ Clear All Data</button>
+            </form>
+        </div>
+        <div class="formats">
+            <span>CSV</span><span>JSON</span><span>JSONL</span><span>XML/EVTX</span><span>SQLite</span><span>Syslog</span>
+        </div>
+    </div>
+    <script>
+        const fileInput = document.getElementById('fileInput');
+        const fileList = document.getElementById('fileList');
+        const dropZone = document.getElementById('dropZone');
+        fileInput.addEventListener('change', () => {
+            const names = Array.from(fileInput.files).map(f => '📄 ' + f.name);
+            fileList.innerHTML = names.join('<br>');
+        });
+        dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.style.borderColor = '#00d4ff'; });
+        dropZone.addEventListener('dragleave', () => { dropZone.style.borderColor = '#334155'; });
+        dropZone.addEventListener('drop', e => {
+            e.preventDefault(); dropZone.style.borderColor = '#334155';
+            fileInput.files = e.dataTransfer.files;
+            fileInput.dispatchEvent(new Event('change'));
+        });
+    </script>
+</body>
+</html>
+

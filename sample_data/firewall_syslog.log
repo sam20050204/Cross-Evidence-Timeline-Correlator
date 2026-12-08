@@ -1,0 +1,14 @@
+May 10 07:50:00 firewall-01 kernel: System boot completed successfully
+May 10 08:00:05 firewall-01 sshd[1234]: Accepted password for alice from 192.168.1.10 port 22
+May 10 08:30:10 firewall-01 sshd[1240]: Accepted password for bob from 192.168.1.20 port 22
+May 10 09:00:15 firewall-01 sshd[1250]: Failed password for root from 10.0.0.99 port 22
+May 10 09:00:18 firewall-01 sshd[1251]: Failed password for root from 10.0.0.99 port 22
+May 10 09:00:20 firewall-01 sshd[1252]: Failed password for root from 10.0.0.99 port 22
+May 10 09:00:22 firewall-01 sshd[1253]: Failed password for root from 10.0.0.99 port 22
+May 10 09:01:00 firewall-01 sshd[1260]: Accepted password for root from 10.0.0.99 port 22
+May 10 09:05:00 firewall-01 iptables: BLOCKED outbound connection to 185.141.27.99:4444 suspicious
+May 10 09:10:00 firewall-01 auditd[800]: Audit daemon detected log rotation tampering attempt
+May 10 09:30:00 firewall-01 cron[900]: Normal cron job executed /etc/cron.daily/logrotate
+May 10 14:00:00 firewall-01 sshd[1300]: Session closed for user alice
+May 10 14:05:00 firewall-01 sshd[1310]: Session closed for user bob
+

@@ -1,0 +1,140 @@
+"""
+app.py — Flask Web Dashboard for the DFIR Forensics Tool.
+
+Run:   python app.py
+Open:  http://localhost:5000
+"""
+
+import sys
+import os
+import json
+from datetime import datetime, timezone
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
+from flask import Flask, render_template, request, redirect, url_for, send_file, flash
+from engine.parsers import parse_uploaded_artifact
+from engine.sqlite_engine import ForensicSqliteEngine
+from forensics_types.forensics import TimelineFilter
+
+app = Flask(__name__)
+app.secret_key = "dfir-forensics-secret-key"
+
+# Global engine instance (single-user tool)
+engine = ForensicSqliteEngine()
+engine.init()
+
+# Track uploaded file info
+upload_history = []
+
+
+@app.route("/")
+def index():
+    """Upload page — user drops files here."""
+    return render_template("upload.html")
+
+
+@app.route("/upload", methods=["POST"])
+def upload_files():
+    """Handle file uploads, parse them, and redirect to dashboard."""
+    files = request.files.getlist("files")
+    if not files or all(f.filename == "" for f in files):
+        flash("Please select at least one file.", "error")
+        return redirect(url_for("index"))
+
+    timezone_setting = request.form.get("timezone", "UTC")
+
+    for f in files:
+        if f.filename == "":
+            continue
+        file_bytes = f.read()
+        result = parse_uploaded_artifact(f.filename, file_bytes, timezone_setting)
+
+        engine.insert_sources_and_events([result.source], result.events)
+        upload_history.append({
+            "filename": f.filename,
+            "events": len(result.events),
+            "skipped": result.skipped_count,
+            "formats": ", ".join(result.detected_formats),
+            "sha256": result.source.sha256_hash[:16] + "...",
+            "time": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+        })
+
+    flash(f"Successfully uploaded and analyzed {len([f for f in files if f.filename])} file(s).", "success")
+    return redirect(url_for("dashboard"))
+
+
+@app.route("/dashboard")
+def dashboard():
+    """Main dashboard — stats, charts, findings, timeline."""
+    stats = engine.get_stats()
+    findings = engine.get_findings()
+    sources = engine.get_sources()
+    histogram = engine.get_histogram_buckets(24)
+
+    # Get recent events for the timeline table
+    result = engine.query_timeline(TimelineFilter(sort_order="desc"))
+    events = result.events[:100]  # Show latest 100
+
+    # Prepare chart data
+    histogram_labels = [b.label for b in histogram]
+    histogram_data = [b.total for b in histogram]
+    histogram_tampered = [b.tampered_count for b in histogram]
+    histogram_critical = [b.critical_count for b in histogram]
+
+    return render_template("dashboard.html",
+        stats=stats, findings=findings, sources=sources,
+        events=events, upload_history=upload_history,
+        hist_labels=json.dumps(histogram_labels),
+        hist_data=json.dumps(histogram_data),
+        hist_tampered=json.dumps(histogram_tampered),
+        hist_critical=json.dumps(histogram_critical),
+        type_labels=json.dumps(["CSV Logs", "Browser", "System"]),
+        type_data=json.dumps([stats.csv_log_count, stats.browser_count, stats.system_count]),
+        sev_labels=json.dumps(["Critical", "Warning", "Info"]),
+        sev_data=json.dumps([
+            stats.critical_events,
+            stats.tampered_events,
+            max(0, stats.total_events - stats.critical_events - stats.tampered_events)
+        ]),
+    )
+
+
+@app.route("/download-report")
+def download_report():
+    """Generate and download a professional HTML report."""
+    stats = engine.get_stats()
+    findings = engine.get_findings()
+    sources = engine.get_sources()
+    result = engine.query_timeline(TimelineFilter(sort_order="asc"))
+    events = result.events
+
+    report_html = render_template("report.html",
+        stats=stats, findings=findings, sources=sources,
+        events=events, generated_at=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+    )
+
+    import tempfile
+    report_path = os.path.join(tempfile.gettempdir(), "DFIR_Forensic_Report.html")
+    with open(report_path, "w", encoding="utf-8") as f:
+        f.write(report_html)
+
+    return send_file(report_path, as_attachment=True, download_name="DFIR_Forensic_Report.html")
+
+
+@app.route("/clear", methods=["POST"])
+def clear_data():
+    """Clear all data and start fresh."""
+    engine.clear_all()
+    upload_history.clear()
+    flash("All data cleared.", "success")
+    return redirect(url_for("index"))
+
+
+if __name__ == "__main__":
+    print("=" * 50)
+    print("  DFIR Forensics Tool — Web Dashboard")
+    print("  Open: http://localhost:5000")
+    print("=" * 50)
+    app.run(debug=True, port=5000)
+

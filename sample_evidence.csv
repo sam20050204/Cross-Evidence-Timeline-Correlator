@@ -1,0 +1,4 @@
+﻿timestamp,event_type,event_id,actor,host,summary,severity
+2026-05-01T12:00:00Z,Logon,4624,Administrator,PC-01,User logged on,info
+2026-05-01T12:05:00Z,LogClear,1102,Administrator,PC-01,The audit log was cleared,critical
+2026-05-01T14:30:00Z,Process,4688,Administrator,PC-01,wevtutil.exe cl System,critical
