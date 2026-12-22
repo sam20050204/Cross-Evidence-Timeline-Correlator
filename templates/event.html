@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Event {{ e.event_id }}</title>
+<style>
+body{font-family:'Segoe UI',Arial,sans-serif;background:#0a0e17;color:#e0e6ed;max-width:900px;margin:20px auto;padding:0 16px}
+a{color:#00d4ff}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td{padding:7px;border-bottom:1px solid #1e293b;vertical-align:top;word-break:break-all;white-space:pre-wrap}
+textarea,button{background:#1e293b;color:#e0e6ed;border:1px solid #334155;border-radius:6px;padding:8px}
+textarea{width:100%;box-sizing:border-box}
+</style>
+</head>
+<body>
+<a href="/dashboard">Back to dashboard</a>
+<h2>Event {{ e.event_id }} ({{ e.severity }})</h2>
+{% for m in get_flashed_messages() %}<p>{{ m }}</p>{% endfor %}
+{% for f in findings %}<p><strong>{{ f.title }}:</strong> {{ f.explanation }} {{ f.recommendation }}</p>{% endfor %}
+<form method="post"><button name="action" value="bookmark">{{ 'Remove bookmark' if e.is_bookmarked else 'Bookmark' }}</button></form>
+<form method="post">
+<p><label for="note">Analyst note</label></p>
+<textarea id="note" name="note" rows="4">{{ e.analyst_note }}</textarea>
+<button name="action" value="note">Save note</button>
+</form>
+<h3>Fields</h3>
+<table>
+{% for k, v in [('Time (UTC)', e.timestamp_utc), ('Original time', e.raw_timestamp), ('Source', e.source_name), ('Type', e.event_type), ('Actor', e.actor), ('Host', e.host), ('Summary', e.summary)] %}<tr><td>{{ k }}</td><td>{{ v }}</td></tr>{% endfor %}
+{% for k, v in e.details.items() %}<tr><td>{{ k }}</td><td>{{ v }}</td></tr>{% endfor %}
+</table>
+</body>
+</html>

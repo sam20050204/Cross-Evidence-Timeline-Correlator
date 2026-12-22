@@ -27,10 +27,11 @@ def apply_filters(events, findings, args):
                 and (not start or e.timestamp_utc[:16] >= start)
                 and (not end or e.timestamp_utc[:16] <= end)
                 and (not args.get('alerts_only') or e.id in flagged)
+                and (not args.get('bookmarked') or e.is_bookmarked)
                 and (not q or q in f'{e.summary} {e.actor} {e.host} {e.details}'.lower()))
 
     events = [e for e in events if keep(e)]
-    if any(args.get(k) for k in ('event_ids', 'q', 'severity', 'source', 'start', 'end', 'alerts_only')):
+    if any(args.get(k) for k in ('event_ids', 'q', 'severity', 'source', 'start', 'end', 'alerts_only', 'bookmarked')):
         shown = {e.id for e in events}
         findings = [f for f in findings if f.event_id in shown]
     return events, findings

@@ -14,7 +14,7 @@ from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from flask import Flask, Response, render_template, request, redirect, url_for, send_file, flash
+from flask import Flask, Response, abort, render_template, request, redirect, url_for, send_file, flash
 from engine.filters import apply_filters
 from engine.threats import EVENT_IDS
 from engine.parsers import parse_uploaded_artifact
@@ -26,10 +26,34 @@ app.secret_key = os.environ.get("DFIR_SECRET") or os.urandom(32)
 
 # Global engine instance (single-user tool)
 engine = ForensicSqliteEngine()
-engine.init()
+engine.init(os.environ.get("DFIR_DB", "case.db"))
 
 # Track uploaded file info
 upload_history = []
+
+
+@app.before_request
+def block_cross_site_posts():
+    origin = request.headers.get("Origin")
+    if request.method == "POST" and origin and origin.split("//")[-1] != request.host:
+        abort(403)
+
+
+@app.route("/event/<event_id>", methods=["GET", "POST"])
+def event_detail(event_id):
+    """Every field of one event, with bookmark and analyst note."""
+    event = engine.get_event_by_id(event_id)
+    if not event:
+        abort(404)
+    if request.method == "POST":
+        if request.form.get("action") == "bookmark":
+            engine.toggle_bookmark(event_id)
+        else:
+            engine.update_analyst_note(event_id, request.form.get("note", "").strip())
+            flash("Note saved.", "success")
+        return redirect(url_for("event_detail", event_id=event_id))
+    findings = [f for f in engine.get_findings() if f.event_id == event_id]
+    return render_template("event.html", e=event, findings=findings)
 
 
 @app.route("/")
@@ -79,7 +103,9 @@ def dashboard():
     # Get recent events for the timeline table
     result = engine.query_timeline(TimelineFilter(sort_order="desc"))
     matched, findings = apply_filters(result.events, findings, request.args)
-    events = matched[:500]
+    pages = max(1, (len(matched) + 199) // 200)
+    page = min(max(request.args.get("page", 1, type=int), 1), pages)
+    events = matched[(page - 1) * 200:page * 200]
     alerts = {}
     for x in findings:
         a = alerts.setdefault((x.rule_code, x.title), {"code": x.rule_code, "title": x.title, "severity": x.severity, "count": 0})
@@ -93,7 +119,8 @@ def dashboard():
 
     return render_template("dashboard.html",
         stats=stats, findings=findings, sources=sources,
-        events=events, upload_history=upload_history, matched=len(matched), args=request.args,
+        events=events, upload_history=upload_history, matched=len(matched), page=page, pages=pages,
+        args={k: v for k, v in request.args.items() if k != "page"},
         alerts=sorted(alerts.values(), key=lambda a: (a["severity"] != "critical", -a["count"])), known_ids=EVENT_IDS,
         hist_labels=json.dumps(histogram_labels),
         hist_data=json.dumps(histogram_data),
@@ -121,7 +148,7 @@ def download_report():
 
     report_html = render_template("report.html",
         stats=stats, findings=findings, sources=sources,
-        events=events, filters={k: v for k, v in request.args.items() if v}, generated_at=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+        events=events, filters={k: v for k, v in request.args.items() if v and k != "page"}, generated_at=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
     )
 
     import tempfile
