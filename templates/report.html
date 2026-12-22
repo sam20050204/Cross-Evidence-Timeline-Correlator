@@ -99,7 +99,7 @@
     <div class="finding-box {{ f.severity }}">
         <div class="title">
             {% if f.severity == 'critical' %}🔴{% else %}🟡{% endif %}
-            [{{ f.rule_code }}] {{ f.title }}
+            [{{ f.rule_code }}] {{ f.title }} <a href="#ev-{{ f.event_id }}">Show log</a>
         </div>
         <div class="detail">
             <strong>Category:</strong> {{ f.category }} &nbsp;|&nbsp;
@@ -124,7 +124,8 @@
     <table>
         <tr><th>#</th><th>Time ({{ zones[tz] }})</th><th>Source</th><th>Type</th><th>Event&nbsp;ID</th><th>Actor</th><th>Host</th><th>Summary</th><th>Severity</th><th>Tampered</th></tr>
         {% for e in events %}
-        <tr{% if e.is_tampered %} style="background:#fff5f5"{% endif %}>
+        {% set hits = findings|selectattr('event_id', 'equalto', e.id)|list %}
+        <tr id="ev-{{ e.id }}" data-t="{{ e.epoch_ms }}"{% if hits %} class="flag-{{ 'critical' if hits|selectattr('severity', 'equalto', 'critical')|list else 'warning' }}" title="{{ hits|map(attribute='title')|join('; ') }}"{% endif %}>
             <td>{{ loop.index }}</td>
             <td style="white-space:nowrap;font-family:monospace">{{ local(e.timestamp_utc) }}{% if "no zone" in e.timestamp_format %} *{% endif %}</td>
             <td>{{ e.source_name }}</td>
@@ -151,6 +152,7 @@
         <p>Report generated on {{ generated_at }} · This is a machine-generated forensic report.</p>
         <p>CONFIDENTIAL — Unauthorized disclosure is prohibited.</p>
     </div>
+{% include "report_tools.html" %}
 </body>
 </html>
 

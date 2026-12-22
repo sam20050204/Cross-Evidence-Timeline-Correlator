@@ -1,0 +1,72 @@
+<style>
+tr.flag-critical td{background:#fee2e2 !important}
+tr.flag-warning td{background:#fef3c7 !important}
+tr[id]:target td{outline:2px solid #dc2626}
+#tools{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0;font-size:13px;color:#111}
+#tools input,#tools select,#tools button{padding:6px;border:1px solid #999;border-radius:4px}
+th.sortable{cursor:pointer}
+@media print{ #tools{display:none}tr{-webkit-print-color-adjust:exact;print-color-adjust:exact}}
+</style>
+<script>
+(function () {
+  var first = document.querySelector('tr[data-t]');
+  if (!first) return;
+  var table = first.closest('table'), body = first.parentNode;
+  var head = table.querySelector('th').parentNode, rows = [].slice.call(table.querySelectorAll('tr[data-t]'));
+  function cell(r, i) { return r.cells[i].textContent.trim(); }
+  var bar = document.createElement('div');
+  bar.id = 'tools';
+  bar.innerHTML = '<input id="fq" placeholder="Search any text" aria-label="Search">' +
+    '<input id="fid" placeholder="Event IDs: 200, 4625, 4720-4732" size="30" aria-label="Event IDs">' +
+    '<select id="fsrc" aria-label="Source"><option value="">All sources</option></select>' +
+    '<select id="fsev" aria-label="Severity"><option value="">All severities</option><option>CRITICAL</option><option>WARNING</option><option>INFO</option></select>' +
+    '<label><input type="checkbox" id="fflag"> Findings only</label><button id="freset" type="button">Reset</button><span id="fcount"></span>';
+  table.parentNode.insertBefore(bar, table);
+  function el(id) { return document.getElementById(id); }
+  rows.map(function (r) { return cell(r, 2); }).filter(function (v, i, a) { return a.indexOf(v) === i; }).sort()
+    .forEach(function (v) { el('fsrc').add(new Option(v, v)); });
+  function idMatch(value, tokens) {
+    return !tokens.length || tokens.some(function (t) {
+      var m = t.match(/^(\d+)-(\d+)$/);
+      return m ? +value >= +m[1] && +value <= +m[2] : value.toUpperCase() === t.toUpperCase();
+    });
+  }
+  function apply() {
+    var q = el('fq').value.toLowerCase(), ids = el('fid').value.split(/[\s,]+/).filter(Boolean), shown = 0;
+    rows.forEach(function (r) {
+      var ok = (!q || r.textContent.toLowerCase().indexOf(q) > -1) && idMatch(cell(r, 4), ids) &&
+        (!el('fsrc').value || cell(r, 2) === el('fsrc').value) &&
+        (!el('fsev').value || cell(r, 8) === el('fsev').value) &&
+        (!el('fflag').checked || /flag-/.test(r.className));
+      r.style.display = ok ? '' : 'none';
+      if (ok) shown++;
+    });
+    el('fcount').textContent = 'Showing ' + shown + ' of ' + rows.length;
+  }
+  bar.addEventListener('input', apply);
+  el('freset').onclick = function () {
+    bar.querySelectorAll('input,select').forEach(function (i) { i.value = ''; i.checked = false; });
+    apply();
+  };
+  [].forEach.call(head.cells, function (th, i) {
+    th.className = 'sortable';
+    th.tabIndex = 0;
+    th.title = 'Sort';
+    th.onclick = th.onkeydown = function (ev) {
+      if (ev.type === 'keydown' && ev.key !== 'Enter') return;
+      var dir = th.getAttribute('aria-sort') === 'ascending' ? -1 : 1;
+      [].forEach.call(head.cells, function (c) { c.removeAttribute('aria-sort'); c.textContent = c.textContent.replace(/ [\u25b2\u25bc]$/, ''); });
+      th.setAttribute('aria-sort', dir === 1 ? 'ascending' : 'descending');
+      th.textContent += dir === 1 ? ' \u25b2' : ' \u25bc';
+      rows.sort(function (a, b) {
+        var d = /^Time/.test(th.textContent) ? a.dataset.t - b.dataset.t : cell(a, i).localeCompare(cell(b, i), undefined, { numeric: true });
+        return d * dir;
+      }).forEach(function (r) { body.appendChild(r); });
+    };
+  });
+  document.addEventListener('click', function (ev) {
+    if (ev.target.matches('a[href^="#ev-"]')) el('freset').click();
+  });
+  apply();
+})();
+</script>
