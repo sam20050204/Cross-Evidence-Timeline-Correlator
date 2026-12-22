@@ -131,7 +131,7 @@
             <td>{{ e.event_id }}</td>
             <td>{{ e.actor }}</td>
             <td>{{ e.host }}</td>
-            <td>{{ e.summary[:100] }}{% if e.summary|length > 100 %}…{% endif %}</td>
+            <td>{{ e.summary[:100] }}{% if e.summary|length > 100 %}…{% endif %}{% if e.analyst_note %}<br><em>Analyst note: {{ e.analyst_note }}</em>{% endif %}</td>
             <td style="text-align:center">
                 {% if e.severity == 'critical' %}<span style="color:#dc2626;font-weight:700">CRITICAL</span>
                 {% elif e.severity == 'warning' %}<span style="color:#d97706;font-weight:600">WARNING</span>

@@ -66,9 +66,9 @@ class ForensicSqliteEngine:
     def __init__(self):
         self._conn: Optional[sqlite3.Connection] = None
 
-    def init(self):
+    def init(self, path=":memory:"):
         """Create the database and tables."""
-        self._conn = sqlite3.connect(":memory:", check_same_thread=False)
+        self._conn = sqlite3.connect(path, check_same_thread=False)
         self._conn.row_factory = sqlite3.Row
         self._conn.execute("PRAGMA journal_mode=WAL;")
         self._conn.execute("PRAGMA foreign_keys=ON;")
