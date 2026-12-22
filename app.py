@@ -8,17 +8,21 @@ Open:  http://localhost:5000
 import sys
 import os
 import json
+import csv
+import io
 from datetime import datetime, timezone
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
-from flask import Flask, render_template, request, redirect, url_for, send_file, flash
+from flask import Flask, Response, render_template, request, redirect, url_for, send_file, flash
+from engine.filters import apply_filters
+from engine.threats import EVENT_IDS
 from engine.parsers import parse_uploaded_artifact
 from engine.sqlite_engine import ForensicSqliteEngine
 from forensics_types.forensics import TimelineFilter
 
 app = Flask(__name__)
-app.secret_key = "dfir-forensics-secret-key"
+app.secret_key = os.environ.get("DFIR_SECRET") or os.urandom(32)
 
 # Global engine instance (single-user tool)
 engine = ForensicSqliteEngine()
@@ -74,7 +78,12 @@ def dashboard():
 
     # Get recent events for the timeline table
     result = engine.query_timeline(TimelineFilter(sort_order="desc"))
-    events = result.events[:100]  # Show latest 100
+    matched, findings = apply_filters(result.events, findings, request.args)
+    events = matched[:500]
+    alerts = {}
+    for x in findings:
+        a = alerts.setdefault((x.rule_code, x.title), {"code": x.rule_code, "title": x.title, "severity": x.severity, "count": 0})
+        a["count"] += 1
 
     # Prepare chart data
     histogram_labels = [b.label for b in histogram]
@@ -84,7 +93,8 @@ def dashboard():
 
     return render_template("dashboard.html",
         stats=stats, findings=findings, sources=sources,
-        events=events, upload_history=upload_history,
+        events=events, upload_history=upload_history, matched=len(matched), args=request.args,
+        alerts=sorted(alerts.values(), key=lambda a: (a["severity"] != "critical", -a["count"])), known_ids=EVENT_IDS,
         hist_labels=json.dumps(histogram_labels),
         hist_data=json.dumps(histogram_data),
         hist_tampered=json.dumps(histogram_tampered),
@@ -107,11 +117,11 @@ def download_report():
     findings = engine.get_findings()
     sources = engine.get_sources()
     result = engine.query_timeline(TimelineFilter(sort_order="asc"))
-    events = result.events
+    events, findings = apply_filters(result.events, findings, request.args)
 
     report_html = render_template("report.html",
         stats=stats, findings=findings, sources=sources,
-        events=events, generated_at=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+        events=events, filters={k: v for k, v in request.args.items() if v}, generated_at=datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
     )
 
     import tempfile
@@ -120,6 +130,19 @@ def download_report():
         f.write(report_html)
 
     return send_file(report_path, as_attachment=True, download_name="DFIR_Forensic_Report.html")
+
+
+@app.route("/export.csv")
+def export_csv():
+    """Export the filtered timeline, with spreadsheet formula injection neutralised."""
+    events, _ = apply_filters(engine.query_timeline(TimelineFilter()).events, engine.get_findings(), request.args)
+    out = io.StringIO()
+    writer = csv.writer(out)
+    writer.writerow(["timestamp_utc", "source", "event_id", "severity", "actor", "host", "summary"])
+    for e in events:
+        row = [e.timestamp_utc, e.source_name, e.event_id, e.severity, e.actor, e.host, e.summary]
+        writer.writerow(["'" + v if str(v).startswith(("=", "+", "-", "@")) else v for v in row])
+    return Response(out.getvalue(), mimetype="text/csv", headers={"Content-Disposition": "attachment; filename=timeline.csv"})
 
 
 @app.route("/clear", methods=["POST"])
@@ -136,5 +159,5 @@ if __name__ == "__main__":
     print("  DFIR Forensics Tool — Web Dashboard")
     print("  Open: http://localhost:5000")
     print("=" * 50)
-    app.run(debug=True, port=5000)
+    app.run(debug=os.environ.get("DFIR_DEBUG") == "1", port=5000)
 

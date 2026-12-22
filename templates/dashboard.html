@@ -43,6 +43,12 @@
         .chart-container{position:relative;height:220px}
         .flash{padding:10px 18px;border-radius:8px;margin-bottom:15px;font-size:13px}
         .flash.success{background:#064e3b;color:#6ee7b7;border:1px solid #10b981}
+        .filters{margin-bottom:20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:13px}
+        .filters input,.filters select,.filters button{background:#1e293b;color:#e0e6ed;border:1px solid #334155;border-radius:6px;padding:7px}
+        .filters a{color:#00d4ff;margin-right:10px}
+        .filters div{width:100%}
+        @media(max-width:800px){.grid2{grid-template-columns:1fr}}
+        .card{overflow-x:auto}
     </style>
 </head>
 <body>
@@ -51,7 +57,8 @@
     <div class="nav">
         <a href="/">📁 Upload</a>
         <a href="/dashboard">📊 Dashboard</a>
-        <a href="/download-report">📥 Download Report</a>
+        <a href="{{ url_for('download_report', **args) }}">📥 Download Report</a>
+        <a href="{{ url_for('export_csv', **args) }}">Export CSV</a>
     </div>
 </div>
 <div class="container">
@@ -59,6 +66,23 @@
     {% for category, message in messages %}
     <div class="flash {{ category }}">{{ message }}</div>
     {% endfor %}{% endwith %}
+
+    <form class="card filters" method="get" action="/dashboard">
+        <input name="event_ids" list="ids" size="34" value="{{ args.get('event_ids','') }}" placeholder="Event IDs: 4625, 4720, 4728-4732" aria-label="Event IDs">
+        <datalist id="ids">{% for i, v in known_ids.items() %}<option value="{{ i }}">{{ v[1] }}</option>{% endfor %}</datalist>
+        <input name="q" value="{{ args.get('q','') }}" placeholder="Search IP, user, text" aria-label="Search">
+        <select name="severity" aria-label="Severity"><option value="">All severities</option>{% for s in ['critical','warning','info'] %}<option {{ 'selected' if args.get('severity')==s }}>{{ s }}</option>{% endfor %}</select>
+        <select name="source" aria-label="Source"><option value="">All sources</option>{% for s in sources %}<option {{ 'selected' if args.get('source')==s.filename }}>{{ s.filename }}</option>{% endfor %}</select>
+        <label>From (UTC) <input type="datetime-local" name="start" value="{{ args.get('start','') }}"></label>
+        <label>To <input type="datetime-local" name="end" value="{{ args.get('end','') }}"></label>
+        <label><input type="checkbox" name="alerts_only" value="1" {{ 'checked' if args.get('alerts_only') }}> Alerts only</label>
+        <button>Apply filters</button> <a href="/dashboard">Reset</a>
+        <div>Presets:
+        {% for name, ids in [('Logon attacks','4625,4648,4740,4771'),('Account changes','4720,4724,4726,4728,4732,4756'),('Persistence','4697,4698,4702,7045'),('Cover-up','1102,104,4719,5001')] %}<a href="/dashboard?event_ids={{ ids }}">{{ name }}</a> {% endfor %}</div>
+    </form>
+    <div class="card" style="margin-bottom:20px"><h3>Alerts ({{ findings|length }})</h3>
+        {% for a in alerts %}<a class="badge {{ a.severity }}" style="display:inline-block;margin:3px" href="/dashboard?alerts_only=1{% if a.code.startswith('EID-') %}&event_ids={{ a.code[4:] }}{% endif %}">{{ a.title }} × {{ a.count }}</a>{% else %}No alerts match.{% endfor %}
+    </div>
 
     <!-- Stats Row -->
     <div class="stats-row">
@@ -88,10 +112,10 @@
     <!-- Findings + Sources -->
     <div class="grid2">
         <div class="card">
-            <h3>🚨 Anti-Forensic Tampering Findings ({{ findings|length }})</h3>
+            <h3>🚨 Findings ({{ findings|length }})</h3>
             <div class="scroll-box">
             {% if findings %}
-                {% for f in findings %}
+                {% for f in findings[:200] %}
                 <div class="finding {{ f.severity }}">
                     <div class="title"><span class="badge {{ f.severity }}">{{ f.severity|upper }}</span> [{{ f.rule_code }}] {{ f.title }}</div>
                     <div class="meta">{{ f.category }} · {{ f.timestamp_utc }}</div>
@@ -135,7 +159,7 @@
 
     <!-- Timeline Table -->
     <div class="card">
-        <h3>🕐 Forensic Timeline (Latest {{ events|length }} Events)</h3>
+        <h3>🕐 Forensic Timeline (showing {{ events|length }} of {{ matched }} matching)</h3>
         <div class="scroll-box" style="max-height:500px">
         {% if events %}
         <table>
