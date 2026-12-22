@@ -56,7 +56,7 @@ def _parse_severity(raw: str, text: str = '') -> str:
     if s in critical_words:
         return 'critical'
     for pat in critical_patterns:
-        if pat in combined:
+        if re.search(rf'\b{pat}\b', combined):
             return 'critical'
 
     warning_words = {'warning', 'warn', 'medium', 'suspicious'}
@@ -91,6 +91,23 @@ def parse_uploaded_artifact(filename, file_bytes, default_timezone='UTC', forced
     # 1. SQLite
     if file_bytes[:16] == b'SQLite format 3\x00' or lower_name.endswith(('.sqlite', '.db')) or forced_type == 'sqlite':
         return parse_browser_sqlite(file_bytes, filename, source_id, sha256, default_timezone)
+
+    from engine import log_parsers
+    kind = log_parsers.detect(file_bytes, file_bytes[:20000].decode('utf-8', 'replace'))
+    if kind == 'evtx':
+        xml, bad = log_parsers.evtx_to_xml(file_bytes)
+        result = parse_system_xml(xml, filename, source_id, sha256, default_timezone)
+        result.skipped_count += bad
+        result.detected_formats = ['evtx_binary']
+        result.source.file_size_bytes = len(file_bytes)
+        return result
+    if kind:
+        source = EvidenceSource(id=source_id, filename=filename, artifact_type='csv_log',
+            sha256_hash=sha256, record_count=0, detected_timezone='UTC',
+            ingested_at_utc=datetime.now(timezone.utc).isoformat(), file_size_bytes=len(file_bytes))
+        events, skipped = log_parsers.parse_web(kind, file_bytes.decode('utf-8', 'replace'), source)
+        source.record_count = len(events)
+        return ParsedArtifactResult(source, events, skipped, [kind])
 
     # Decode text
     try:

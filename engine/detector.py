@@ -197,6 +197,9 @@ def run_anti_forensic_detection(events: List[TimelineEvent]) -> DetectionOutput:
     findings.extend(_af003_sequence_inversion(events))
     findings.extend(_af004_browser_wipe_gap(events, af002_ids))
 
+    from engine.threats import detect_threats
+    findings.extend(detect_threats(events))
+
     # Sort: critical first, then by time
     sev_order = {"critical": 0, "warning": 1, "info": 2}
     findings.sort(key=lambda f: (sev_order.get(f.severity, 9), f.timestamp_utc))
@@ -204,7 +207,7 @@ def run_anti_forensic_detection(events: List[TimelineEvent]) -> DetectionOutput:
     # Build tampered_event_rules map
     tampered = {}
     for f in findings:
-        if f.event_id not in tampered:
+        if f.category != 'threat' and f.event_id not in tampered:
             tampered[f.event_id] = f.rule_code
 
     return DetectionOutput(findings=findings, tampered_event_rules=tampered)
