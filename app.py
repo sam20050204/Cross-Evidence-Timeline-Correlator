@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from flask import Flask, Response, abort, render_template, request, redirect, url_for, send_file, flash
 from engine.filters import apply_filters
 from engine.threats import EVENT_IDS
+from engine.timezones import ZONES, pick, to_zone
 from engine.parsers import parse_uploaded_artifact
 from engine.sqlite_engine import ForensicSqliteEngine
 from forensics_types.forensics import TimelineFilter
@@ -56,6 +57,12 @@ def event_detail(event_id):
     return render_template("event.html", e=event, findings=findings)
 
 
+@app.context_processor
+def timezone_helpers():
+    tz = pick(request.args.get("tz"))
+    return {"tz": tz, "zones": ZONES, "local": lambda value: to_zone(value, tz)}
+
+
 @app.route("/")
 def index():
     """Upload page — user drops files here."""
@@ -70,7 +77,7 @@ def upload_files():
         flash("Please select at least one file.", "error")
         return redirect(url_for("index"))
 
-    timezone_setting = request.form.get("timezone", "UTC")
+    timezone_setting = "UTC"  # used only when a timestamp states no zone
 
     for f in files:
         if f.filename == "":
@@ -96,6 +103,7 @@ def upload_files():
 def dashboard():
     """Main dashboard — stats, charts, findings, timeline."""
     stats = engine.get_stats()
+    zone = pick(request.args.get("tz"))
     findings = engine.get_findings()
     sources = engine.get_sources()
     histogram = engine.get_histogram_buckets(24)
@@ -112,14 +120,14 @@ def dashboard():
         a["count"] += 1
 
     # Prepare chart data
-    histogram_labels = [b.label for b in histogram]
+    histogram_labels = [to_zone(datetime.fromtimestamp(b.start_ms / 1000, timezone.utc).isoformat(), zone)[:16] for b in histogram]
     histogram_data = [b.total for b in histogram]
     histogram_tampered = [b.tampered_count for b in histogram]
     histogram_critical = [b.critical_count for b in histogram]
 
     return render_template("dashboard.html",
         stats=stats, findings=findings, sources=sources,
-        events=events, upload_history=upload_history, matched=len(matched), page=page, pages=pages,
+        events=events, upload_history=upload_history, matched=len(matched), assumed=sum("no zone" in e.timestamp_format for e in result.events), page=page, pages=pages,
         args={k: v for k, v in request.args.items() if k != "page"},
         alerts=sorted(alerts.values(), key=lambda a: (a["severity"] != "critical", -a["count"])), known_ids=EVENT_IDS,
         hist_labels=json.dumps(histogram_labels),
@@ -165,9 +173,10 @@ def export_csv():
     events, _ = apply_filters(engine.query_timeline(TimelineFilter()).events, engine.get_findings(), request.args)
     out = io.StringIO()
     writer = csv.writer(out)
-    writer.writerow(["timestamp_utc", "source", "event_id", "severity", "actor", "host", "summary"])
+    zone = pick(request.args.get("tz"))
+    writer.writerow([f"time ({zone})", "timestamp_utc", "source", "event_id", "severity", "actor", "host", "summary"])
     for e in events:
-        row = [e.timestamp_utc, e.source_name, e.event_id, e.severity, e.actor, e.host, e.summary]
+        row = [to_zone(e.timestamp_utc, zone), e.timestamp_utc, e.source_name, e.event_id, e.severity, e.actor, e.host, e.summary]
         writer.writerow(["'" + v if str(v).startswith(("=", "+", "-", "@")) else v for v in row])
     return Response(out.getvalue(), mimetype="text/csv", headers={"Content-Disposition": "attachment; filename=timeline.csv"})
 

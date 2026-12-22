@@ -156,7 +156,7 @@ def normalize_timestamp(raw: str, default_timezone: str = "UTC") -> NormalizedTi
         offset = _NAMED_TZ_OFFSETS.get(tz_name, 0)
         try:
             dt = datetime(year, month, day, hour, minute, second, tzinfo=_offset_tz(offset))
-            return _dt_to_result(dt, "US Slash Date",
+            return _dt_to_result(dt, "US Slash Date" if m.group(8) else "US Slash Date (no zone, assumed UTC)",
                 f"MM/DD/YYYY with {tz_name} ({offset:+d} min)", tz_name)
         except (ValueError, OverflowError):
             pass
@@ -167,7 +167,7 @@ def normalize_timestamp(raw: str, default_timezone: str = "UTC") -> NormalizedTi
         try:
             dt = dateutil_parser.parse(s)
             dt = dt.replace(tzinfo=_offset_tz(offset))
-            return _dt_to_result(dt, "Naive ISO (inferred TZ)",
+            return _dt_to_result(dt, "Naive ISO (no zone, assumed UTC)",
                 f"Parse as ISO, apply {default_timezone} ({offset:+d} min)", default_timezone)
         except (ValueError, OverflowError):
             pass
@@ -181,7 +181,7 @@ def normalize_timestamp(raw: str, default_timezone: str = "UTC") -> NormalizedTi
             try:
                 dt = datetime(year, month_num, int(m.group(2)),
                     int(m.group(3)), int(m.group(4)), int(m.group(5)), tzinfo=timezone.utc)
-                return _dt_to_result(dt, "Syslog", f"Syslog with year {year}, UTC", "UTC")
+                return _dt_to_result(dt, "Syslog (no zone, assumed UTC)", f"Syslog with year {year}, UTC", "UTC")
             except (ValueError, OverflowError):
                 pass
 
@@ -189,9 +189,11 @@ def normalize_timestamp(raw: str, default_timezone: str = "UTC") -> NormalizedTi
     try:
         offset = _NAMED_TZ_OFFSETS.get(default_timezone.upper(), 0)
         dt = dateutil_parser.parse(s)
+        label = "dateutil fallback"
         if dt.tzinfo is None:
+            label += " (no zone, assumed UTC)"
             dt = dt.replace(tzinfo=_offset_tz(offset))
-        return _dt_to_result(dt, "dateutil fallback", "dateutil.parser.parse(raw) [fallback]", str(dt.tzinfo))
+        return _dt_to_result(dt, label, "dateutil.parser.parse(raw) [fallback]", str(dt.tzinfo))
     except (ValueError, OverflowError, dateutil_parser.ParserError):
         pass
 

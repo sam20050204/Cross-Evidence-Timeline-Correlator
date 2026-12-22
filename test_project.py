@@ -86,7 +86,7 @@ def test_normalize_syslog():
     """Test parsing a syslog-format timestamp."""
     result = normalize_timestamp("Nov 18 09:14:22")
     assert result.valid is True
-    assert result.format_label == "Syslog"
+    assert result.format_label == "Syslog (no zone, assumed UTC)"
     print(f"PASS: Syslog -> {result.timestamp_utc}")
 
 

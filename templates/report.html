@@ -65,7 +65,7 @@
     </div>
     <p style="font-size:13px;color:#555;margin-bottom:10px">
         <strong>Timeline Range:</strong>
-        {{ stats.earliest_event_utc or 'N/A' }} → {{ stats.latest_event_utc or 'N/A' }}
+        {{ local(stats.earliest_event_utc) }} → {{ local(stats.latest_event_utc) }}
     </p>
 
     <!-- Evidence Sources -->
@@ -104,7 +104,7 @@
         <div class="detail">
             <strong>Category:</strong> {{ f.category }} &nbsp;|&nbsp;
             <strong>Severity:</strong> {{ f.severity|upper }} &nbsp;|&nbsp;
-            <strong>Time:</strong> {{ f.timestamp_utc }}
+            <strong>Time:</strong> {{ local(f.timestamp_utc) }}
         </div>
         <div class="detail">{{ f.explanation }}</div>
         <div class="evidence">{{ f.evidence_excerpt }}</div>
@@ -119,13 +119,14 @@
     <h2>4. Chronological Event Timeline</h2>
     <p>{{ events|length }} events. Filters: {% for k, v in filters.items() %}{{ k }} = {{ v }}; {% else %}none{% endfor %}</p>
     <p style="font-size:12px;color:#555;margin-bottom:10px">Total: {{ events|length }} events, sorted chronologically (oldest first).</p>
+    <p style="font-size:12px">Times are shown in {{ zones[tz] }}. * means the log stated no timezone and UTC was assumed. Evidence excerpts keep their original text.</p>
     {% if events %}
     <table>
-        <tr><th>#</th><th>Timestamp (UTC)</th><th>Source</th><th>Type</th><th>Event&nbsp;ID</th><th>Actor</th><th>Host</th><th>Summary</th><th>Severity</th><th>Tampered</th></tr>
+        <tr><th>#</th><th>Time ({{ zones[tz] }})</th><th>Source</th><th>Type</th><th>Event&nbsp;ID</th><th>Actor</th><th>Host</th><th>Summary</th><th>Severity</th><th>Tampered</th></tr>
         {% for e in events %}
         <tr{% if e.is_tampered %} style="background:#fff5f5"{% endif %}>
             <td>{{ loop.index }}</td>
-            <td style="white-space:nowrap;font-family:monospace">{{ e.timestamp_utc }}</td>
+            <td style="white-space:nowrap;font-family:monospace">{{ local(e.timestamp_utc) }}{% if "no zone" in e.timestamp_format %} *{% endif %}</td>
             <td>{{ e.source_name }}</td>
             <td>{{ e.event_type }}</td>
             <td>{{ e.event_id }}</td>

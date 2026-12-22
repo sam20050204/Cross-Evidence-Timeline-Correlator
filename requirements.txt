@@ -1,4 +1,5 @@
 python-dateutil>=2.8
 flask>=3.0
 python-evtx>=0.7
+tzdata
 

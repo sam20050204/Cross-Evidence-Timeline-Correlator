@@ -625,6 +625,9 @@ def parse_syslog_text(text, filename, source_id, sha256, default_tz):
             skipped += 1
             continue
 
+        if process is not None:  # BSD syslog lines carry no zone or year
+            norm.timestamp_format = 'Syslog (no zone, assumed UTC)'
+
         summary = msg or line
         events.append(TimelineEvent(
             id=_make_uid('syslog', idx), source_id=source_id,
