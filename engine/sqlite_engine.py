@@ -220,7 +220,7 @@ class ForensicSqliteEngine:
             return conn.execute(sql).fetchone()[0]
 
         def _ts_at(agg):
-            val = conn.execute(f"SELECT {agg}(epoch_ms) FROM timeline_events;").fetchone()[0]
+            val = conn.execute(f"SELECT {agg}(epoch_ms) FROM timeline_events WHERE epoch_ms > 0;").fetchone()[0]
             if val is None:
                 return None
             r = conn.execute("SELECT timestamp_utc FROM timeline_events WHERE epoch_ms = ?;", (val,)).fetchone()
@@ -246,7 +246,7 @@ class ForensicSqliteEngine:
 
     def get_histogram_buckets(self, bucket_count=24):
         conn = self._ensure()
-        row = conn.execute("SELECT MIN(epoch_ms) AS mn, MAX(epoch_ms) AS mx FROM timeline_events;").fetchone()
+        row = conn.execute("SELECT MIN(epoch_ms) AS mn, MAX(epoch_ms) AS mx FROM timeline_events WHERE epoch_ms > 0;").fetchone()
         if not row or row["mn"] is None:
             return []
 
@@ -262,7 +262,7 @@ class ForensicSqliteEngine:
             label = datetime.fromtimestamp(s / 1000, tz=_tz.utc).strftime("%Y-%m-%d %H:%M")
             buckets.append(HistogramBucket(start_ms=int(s), end_ms=int(e), label=label))
 
-        for ev_row in conn.execute("SELECT epoch_ms, artifact_type, severity, is_tampered FROM timeline_events;"):
+        for ev_row in conn.execute("SELECT epoch_ms, artifact_type, severity, is_tampered FROM timeline_events WHERE epoch_ms > 0;"):
             idx = int((ev_row["epoch_ms"] - mn) / width)
             if idx >= bucket_count:
                 idx = bucket_count - 1

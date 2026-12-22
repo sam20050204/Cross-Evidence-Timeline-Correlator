@@ -17,6 +17,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from flask import Flask, Response, abort, render_template, request, redirect, url_for, send_file, flash
 from engine.filters import apply_filters
 from engine.threats import EVENT_IDS
+from engine.generic import expand
 from engine.timezones import ZONES, pick, to_zone
 from engine.parsers import parse_uploaded_artifact
 from engine.sqlite_engine import ForensicSqliteEngine
@@ -82,18 +83,22 @@ def upload_files():
     for f in files:
         if f.filename == "":
             continue
-        file_bytes = f.read()
-        result = parse_uploaded_artifact(f.filename, file_bytes, timezone_setting)
-
-        engine.insert_sources_and_events([result.source], result.events)
-        upload_history.append({
-            "filename": f.filename,
-            "events": len(result.events),
-            "skipped": result.skipped_count,
-            "formats": ", ".join(result.detected_formats),
-            "sha256": result.source.sha256_hash[:16] + "...",
-            "time": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
-        })
+        try:
+            for name, file_bytes in expand(f.filename, f.read()):
+                result = parse_uploaded_artifact(name, file_bytes, timezone_setting)
+                engine.insert_sources_and_events([result.source], result.events)
+                upload_history.append({
+                    "filename": name,
+                    "events": len(result.events),
+                    "skipped": result.skipped_count,
+                    "formats": ", ".join(result.detected_formats),
+                    "sha256": result.source.sha256_hash[:16] + "...",
+                    "time": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+                })
+                if result.skipped_count:
+                    flash(f"{name}: {result.skipped_count} records or lines were not read.", "error")
+        except Exception as error:
+            flash(f"Could not open {f.filename}: {error}", "error")
 
     flash(f"Successfully uploaded and analyzed {len([f for f in files if f.filename])} file(s).", "success")
     return redirect(url_for("dashboard"))
