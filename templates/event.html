@@ -14,7 +14,7 @@ textarea{width:100%;box-sizing:border-box}
 </style>
 </head>
 <body>
-<a href="/dashboard">Back to dashboard</a>
+<a href="/dashboard?tz={{ tz }}">Back to dashboard</a>
 <h2>Event {{ e.event_id }} ({{ e.severity }})</h2>
 {% for m in get_flashed_messages() %}<p>{{ m }}</p>{% endfor %}
 {% for f in findings %}<p><strong>{{ f.title }}:</strong> {{ f.explanation }} {{ f.recommendation }}</p>{% endfor %}
@@ -26,7 +26,7 @@ textarea{width:100%;box-sizing:border-box}
 </form>
 <h3>Fields</h3>
 <table>
-{% for k, v in [('Time (UTC)', e.timestamp_utc), ('Original time', e.raw_timestamp), ('Source', e.source_name), ('Type', e.event_type), ('Actor', e.actor), ('Host', e.host), ('Summary', e.summary)] %}<tr><td>{{ k }}</td><td>{{ v }}</td></tr>{% endfor %}
+{% for k, v in [('Time (' ~ zones[tz] ~ ')', local(e.timestamp_utc)), ('Time (UTC)', e.timestamp_utc), ('Timestamp format', e.timestamp_format), ('Original time', e.raw_timestamp), ('Source', e.source_name), ('Type', e.event_type), ('Actor', e.actor), ('Host', e.host), ('Summary', e.summary)] %}<tr><td>{{ k }}</td><td>{{ v }}</td></tr>{% endfor %}
 {% for k, v in e.details.items() %}<tr><td>{{ k }}</td><td>{{ v }}</td></tr>{% endfor %}
 </table>
 </body>

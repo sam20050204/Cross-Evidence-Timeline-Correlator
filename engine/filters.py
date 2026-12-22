@@ -1,4 +1,5 @@
 """Shared filtering for the dashboard, report and CSV export."""
+from engine.timezones import to_utc_minute
 
 
 def parse_ids(raw):
@@ -17,7 +18,8 @@ def apply_filters(events, findings, args):
     ids = parse_ids(args.get('event_ids'))
     q = args.get('q', '').strip().lower()
     sev, src = args.get('severity', ''), args.get('source', '')
-    start, end = args.get('start', ''), args.get('end', '')
+    start = to_utc_minute(args.get('start', ''), args.get('tz'))
+    end = to_utc_minute(args.get('end', ''), args.get('tz'))
     flagged = {f.event_id for f in findings}
 
     def keep(e):

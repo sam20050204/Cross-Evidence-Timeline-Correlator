@@ -57,7 +57,11 @@
     <div class="nav">
         <a href="/">📁 Upload</a>
         <a href="/dashboard">📊 Dashboard</a>
-        <a href="{{ url_for('download_report', **args) }}">📥 Download Report</a>
+        <form action="{{ url_for('download_report') }}" method="get" style="display:inline;margin-left:20px">
+            {% for k, v in args.items() if k != 'tz' %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
+            <label>Report timezone <select name="tz">{% for k, v in zones.items() %}<option value="{{ k }}" {{ 'selected' if tz==k }}>{{ v }}</option>{% endfor %}</select></label>
+            <button>Download report</button>
+        </form>
         <a href="{{ url_for('export_csv', **args) }}">Export CSV</a>
     </div>
 </div>
@@ -73,7 +77,8 @@
         <input name="q" value="{{ args.get('q','') }}" placeholder="Search IP, user, text" aria-label="Search">
         <select name="severity" aria-label="Severity"><option value="">All severities</option>{% for s in ['critical','warning','info'] %}<option {{ 'selected' if args.get('severity')==s }}>{{ s }}</option>{% endfor %}</select>
         <select name="source" aria-label="Source"><option value="">All sources</option>{% for s in sources %}<option {{ 'selected' if args.get('source')==s.filename }}>{{ s.filename }}</option>{% endfor %}</select>
-        <label>From (UTC) <input type="datetime-local" name="start" value="{{ args.get('start','') }}"></label>
+        <label>Show times in <select name="tz">{% for k, v in zones.items() %}<option value="{{ k }}" {{ 'selected' if tz==k }}>{{ v }}</option>{% endfor %}</select></label>
+        <label>From <input type="datetime-local" name="start" value="{{ args.get('start','') }}"></label>
         <label>To <input type="datetime-local" name="end" value="{{ args.get('end','') }}"></label>
         <label><input type="checkbox" name="alerts_only" value="1" {{ 'checked' if args.get('alerts_only') }}> Alerts only</label>
         <label><input type="checkbox" name="bookmarked" value="1" {{ 'checked' if args.get('bookmarked') }}> Bookmarked only</label>
@@ -84,6 +89,8 @@
     <div class="card" style="margin-bottom:20px"><h3>Alerts ({{ findings|length }})</h3>
         {% for a in alerts %}<a class="badge {{ a.severity }}" style="display:inline-block;margin:3px" href="/dashboard?alerts_only=1{% if a.code.startswith('EID-') %}&event_ids={{ a.code[4:] }}{% endif %}">{{ a.title }} × {{ a.count }}</a>{% else %}No alerts match.{% endfor %}
     </div>
+
+    {% if assumed %}<p style="color:#fcd34d;font-size:13px;margin-bottom:12px">{{ assumed }} events had no timezone in the log and are assumed to be UTC. Check the source system before relying on their order.</p>{% endif %}
 
     <!-- Stats Row -->
     <div class="stats-row">
@@ -119,7 +126,7 @@
                 {% for f in findings[:200] %}
                 <div class="finding {{ f.severity }}">
                     <div class="title"><span class="badge {{ f.severity }}">{{ f.severity|upper }}</span> [{{ f.rule_code }}] {{ f.title }}</div>
-                    <div class="meta">{{ f.category }} · {{ f.timestamp_utc }}</div>
+                    <div class="meta">{{ f.category }} · {{ local(f.timestamp_utc) }}</div>
                     <div class="excerpt">{{ f.evidence_excerpt }}</div>
                     <div class="meta" style="color:#6ee7b7">💡 {{ f.recommendation }}</div>
                 </div>
@@ -151,8 +158,8 @@
             <div style="margin-top:15px;">
                 <h3>📋 Timeline Range</h3>
                 <p style="font-size:13px;color:#8b95a5;margin-top:5px">
-                    <strong style="color:#fff">Earliest:</strong> {{ stats.earliest_event_utc or 'N/A' }}<br>
-                    <strong style="color:#fff">Latest:</strong> {{ stats.latest_event_utc or 'N/A' }}
+                    <strong style="color:#fff">Earliest:</strong> {{ local(stats.earliest_event_utc) }}<br>
+                    <strong style="color:#fff">Latest:</strong> {{ local(stats.latest_event_utc) }}
                 </p>
             </div>
         </div>
@@ -164,10 +171,10 @@
         <div class="scroll-box" style="max-height:500px">
         {% if events %}
         <table>
-            <tr><th>Timestamp (UTC)</th><th>Source</th><th>Type</th><th>Event ID</th><th>Actor</th><th>Host</th><th>Summary</th><th>Severity</th><th>Tampered</th></tr>
+            <tr><th>Time ({{ zones[tz] }})</th><th>Source</th><th>Type</th><th>Event ID</th><th>Actor</th><th>Host</th><th>Summary</th><th>Severity</th><th>Tampered</th></tr>
             {% for e in events %}
             <tr>
-                <td style="white-space:nowrap;font-family:monospace;font-size:11px"><a style="color:#00d4ff" href="{{ url_for('event_detail', event_id=e.id) }}">{{ '★ ' if e.is_bookmarked }}{{ e.timestamp_utc }}</a></td>
+                <td style="white-space:nowrap;font-family:monospace;font-size:11px"><a style="color:#00d4ff" href="{{ url_for('event_detail', event_id=e.id, tz=tz) }}">{{ '★ ' if e.is_bookmarked }}{{ local(e.timestamp_utc) }}</a></td>
                 <td>{{ e.source_name }}</td>
                 <td>{{ e.event_type }}</td>
                 <td>{{ e.event_id }}</td>
