@@ -15,6 +15,8 @@ def to_zone(utc_text, name):
     """'2026-01-01T00:00:00.000Z' -> '2026-01-01 05:30:00 +0530'."""
     if not utc_text:
         return 'N/A'
+    if utc_text.startswith('1970-01-01T00:00:00'):
+        return 'No timestamp'
     when = datetime.fromisoformat(utc_text.replace('Z', '+00:00'))
     return when.astimezone(ZoneInfo(pick(name))).strftime('%Y-%m-%d %H:%M:%S %z')
 

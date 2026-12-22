@@ -80,6 +80,22 @@ def _safe_int(val, default=0):
 # --- Format detection & dispatch ---
 
 def parse_uploaded_artifact(filename, file_bytes, default_timezone='UTC', forced_type='auto'):
+    """Try the format-specific parser; fall back to the generic one so no file is rejected."""
+    from engine.generic import parse_generic
+    try:
+        result = _parse_known(filename, file_bytes, default_timezone, forced_type)
+        if result.events and result.skipped_count <= len(result.events):
+            return result
+    except Exception:
+        result = None
+    source, events, skipped, fmt = parse_generic(
+        file_bytes, filename, _make_uid('src', 0), compute_sha256_hex(file_bytes))
+    if result and len(result.events) >= len(events):
+        return result
+    return ParsedArtifactResult(source, events, skipped, [fmt])
+
+
+def _parse_known(filename, file_bytes, default_timezone, forced_type):
     """
     Top-level dispatcher. Detects format and routes to the right parser.
     Order: SQLite → XML → JSON → CSV → Syslog
