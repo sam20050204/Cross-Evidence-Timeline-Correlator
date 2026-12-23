@@ -14,6 +14,18 @@ def parse_ids(raw):
     return ids
 
 
+def flag_map(findings):
+    """event id -> worst severity and the titles of its findings."""
+    flags = {}
+    for f in findings:
+        flag = flags.setdefault(f.event_id, {"severity": "warning", "titles": []})
+        if f.severity == "critical":
+            flag["severity"] = "critical"
+        if f.title not in flag["titles"]:
+            flag["titles"].append(f.title)
+    return flags
+
+
 def apply_filters(events, findings, args):
     ids = parse_ids(args.get('event_ids'))
     q = args.get('q', '').strip().lower()

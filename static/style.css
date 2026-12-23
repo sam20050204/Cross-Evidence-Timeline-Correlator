@@ -55,3 +55,7 @@ tbody tr:hover td{background:var(--bg)}
 .event td{word-break:break-all;white-space:pre-wrap}
 .event textarea{width:100%;margin-top:4px}
 .warn{color:var(--amber);margin-bottom:12px}
+tr.flag-critical td,tbody tr.flag-critical:hover td{background:#dc262626}
+tr.flag-warning td,tbody tr.flag-warning:hover td{background:#d9770626}
+tr.flag-critical td:first-child{box-shadow:inset 4px 0 var(--red)}
+tr.flag-warning td:first-child{box-shadow:inset 4px 0 var(--amber)}

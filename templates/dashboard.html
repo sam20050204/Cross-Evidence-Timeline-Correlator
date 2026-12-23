@@ -129,14 +129,14 @@
         <table>
             <tr><th>Time ({{ zones[tz] }})</th><th>Source</th><th>Type</th><th>Event ID</th><th>Actor</th><th>Host</th><th>Summary</th><th>Severity</th><th>Tampered</th></tr>
             {% for e in events %}
-            <tr>
+            <tr{% if e.id in flags %} class="flag-{{ flags[e.id].severity }}" title="{{ flags[e.id].titles|join('; ') }}"{% endif %}>
                 <td style="white-space:nowrap;font-family:monospace;font-size:11px"><a  href="{{ url_for('event_detail', event_id=e.id, tz=tz) }}">{{ '★ ' if e.is_bookmarked }}{{ local(e.timestamp_utc) }}</a></td>
                 <td>{{ e.source_name }}</td>
                 <td>{{ e.event_type }}</td>
                 <td>{{ e.event_id }}</td>
                 <td>{{ e.actor }}</td>
                 <td>{{ e.host }}</td>
-                <td style="max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="{{ e.summary }}">{{ e.summary }}</td>
+                <td style="max-width:300px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="{{ e.summary }}">{{ e.summary }}{% if e.id in flags %}<br><strong>{{ flags[e.id].titles|join('; ') }}</strong>{% endif %}</td>
                 <td><span class="badge {{ e.severity }}">{{ e.severity }}</span></td>
                 <td>{% if e.is_tampered %}🔴{% else %}—{% endif %}</td>
             </tr>

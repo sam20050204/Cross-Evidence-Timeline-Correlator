@@ -15,7 +15,7 @@ from datetime import datetime, timezone
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from flask import Flask, Response, abort, render_template, request, redirect, url_for, send_file, flash
-from engine.filters import apply_filters
+from engine.filters import apply_filters, flag_map
 from engine.threats import EVENT_IDS
 from engine.generic import expand
 from engine.timezones import ZONES, pick, to_zone
@@ -132,7 +132,7 @@ def dashboard():
 
     return render_template("dashboard.html",
         stats=stats, findings=findings, sources=sources,
-        events=events, upload_history=upload_history, matched=len(matched), assumed=sum("no zone" in e.timestamp_format for e in result.events), page=page, pages=pages,
+        events=events, upload_history=upload_history, matched=len(matched), flags=flag_map(findings), assumed=sum("no zone" in e.timestamp_format for e in result.events), page=page, pages=pages,
         args={k: v for k, v in request.args.items() if k != "page"},
         alerts=sorted(alerts.values(), key=lambda a: (a["severity"] != "critical", -a["count"])), known_ids=EVENT_IDS,
         hist_labels=json.dumps(histogram_labels),
@@ -175,13 +175,16 @@ def download_report():
 @app.route("/export.csv")
 def export_csv():
     """Export the filtered timeline, with spreadsheet formula injection neutralised."""
-    events, _ = apply_filters(engine.query_timeline(TimelineFilter()).events, engine.get_findings(), request.args)
+    events, findings = apply_filters(engine.query_timeline(TimelineFilter()).events, engine.get_findings(), request.args)
     out = io.StringIO()
     writer = csv.writer(out)
     zone = pick(request.args.get("tz"))
-    writer.writerow([f"time ({zone})", "timestamp_utc", "source", "event_id", "severity", "actor", "host", "summary"])
+    writer.writerow([f"time ({zone})", "timestamp_utc", "source", "event_id", "severity", "actor", "host", "summary", "flagged", "finding_severity", "findings"])
+    flags = flag_map(findings)
     for e in events:
-        row = [to_zone(e.timestamp_utc, zone), e.timestamp_utc, e.source_name, e.event_id, e.severity, e.actor, e.host, e.summary]
+        row = [to_zone(e.timestamp_utc, zone), e.timestamp_utc, e.source_name, e.event_id, e.severity, e.actor, e.host, e.summary,
+               "YES" if e.id in flags else "", flags.get(e.id, {}).get("severity", ""),
+               "; ".join(flags.get(e.id, {}).get("titles", []))]
         writer.writerow(["'" + v if str(v).startswith(("=", "+", "-", "@")) else v for v in row])
     return Response(out.getvalue(), mimetype="text/csv", headers={"Content-Disposition": "attachment; filename=timeline.csv"})
 
