@@ -21,7 +21,8 @@ input[type=file]{display:none}
 .upload-box.dragover{border-color:var(--accent)}
 .upload-icon{font-size:40px}
 .upload-box p,.formats{color:var(--muted);margin:8px 0}
-.formats{font-size:13px;margin-top:20px}
+.formats{font-size:13px;margin-top:20px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center}
+.formats>*{border:1px solid var(--line);border-radius:999px;padding:2px 12px}
 .file-list{margin:8px 0;color:var(--muted);word-break:break-all}
 .flash{background:var(--card);border:1px solid var(--line);border-left:4px solid var(--accent);border-radius:8px;padding:10px 14px;margin:0 auto 12px}
 .flash.error{border-left-color:var(--red)}

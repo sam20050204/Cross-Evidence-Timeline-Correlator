@@ -11,8 +11,8 @@
 <div class="header">
     <h1>DFIR Forensics Dashboard</h1>
     <div class="nav">
-        <a href="/">📁 Upload</a>
-        <a href="/dashboard">📊 Dashboard</a>
+        <a href="/">Upload</a>
+        <a href="/dashboard">Dashboard</a>
         <form action="{{ url_for('download_report') }}" method="get" style="display:inline;margin-left:20px">
             {% for k, v in args.items() if k != 'tz' %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
             <label>Report timezone <select name="tz">{% for k, v in zones.items() %}<option value="{{ k }}" {{ 'selected' if tz==k }}>{{ v }}</option>{% endfor %}</select></label>
@@ -54,7 +54,7 @@
         <div class="stat-card green"><div class="num">{{ stats.total_sources }}</div><div class="label">Evidence Sources</div></div>
         <div class="stat-card red"><div class="num">{{ stats.critical_events }}</div><div class="label">Critical Events</div></div>
         <div class="stat-card yellow"><div class="num">{{ stats.tampered_events }}</div><div class="label">Tampered Events</div></div>
-        <div class="stat-card purple"><div class="num">{{ stats.total_findings }}</div><div class="label">Tampering Findings</div></div>
+        <div class="stat-card purple"><div class="num">{{ stats.total_findings }}</div><div class="label">Findings</div></div>
         <div class="stat-card"><div class="num">{{ stats.bookmarked_events }}</div><div class="label">Bookmarked</div></div>
     </div>
 
