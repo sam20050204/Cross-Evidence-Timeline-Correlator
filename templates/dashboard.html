@@ -5,58 +5,14 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DFIR Dashboard</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
-    <style>
-        *{margin:0;padding:0;box-sizing:border-box}
-        body{font-family:'Segoe UI',Arial,sans-serif;background:#0a0e17;color:#e0e6ed;min-height:100vh}
-        .header{background:linear-gradient(135deg,#1a1f36,#0d1117);padding:15px 30px;border-bottom:2px solid #00d4ff;display:flex;align-items:center;justify-content:space-between}
-        .header h1{font-size:20px;color:#00d4ff}
-        .nav a{color:#8b95a5;text-decoration:none;margin-left:20px;font-size:14px;padding:6px 14px;border-radius:6px;transition:all .2s}
-        .nav a:hover{background:#1e293b;color:#00d4ff}
-        .container{max-width:1300px;margin:20px auto;padding:0 20px}
-        .stats-row{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-bottom:20px}
-        .stat-card{background:#111827;border-radius:12px;padding:18px;border-left:4px solid #00d4ff}
-        .stat-card.red{border-left-color:#ef4444}
-        .stat-card.yellow{border-left-color:#f59e0b}
-        .stat-card.green{border-left-color:#10b981}
-        .stat-card.purple{border-left-color:#8b5cf6}
-        .stat-card .num{font-size:28px;font-weight:700;color:#fff}
-        .stat-card .label{font-size:12px;color:#8b95a5;margin-top:4px}
-        .grid2{display:grid;grid-template-columns:2fr 1fr;gap:15px;margin-bottom:20px}
-        .grid3{display:grid;grid-template-columns:1fr 1fr;gap:15px;margin-bottom:20px}
-        .card{background:#111827;border-radius:12px;padding:20px;border:1px solid #1e293b}
-        .card h3{font-size:15px;color:#00d4ff;margin-bottom:12px;display:flex;align-items:center;gap:8px}
-        table{width:100%;border-collapse:collapse;font-size:12px}
-        th{background:#1e293b;padding:8px 10px;text-align:left;color:#8b95a5;font-weight:600;position:sticky;top:0}
-        td{padding:7px 10px;border-bottom:1px solid #1e293b}
-        tr:hover{background:#1e293b44}
-        .badge{padding:3px 8px;border-radius:10px;font-size:11px;font-weight:600}
-        .badge.critical{background:#450a0a;color:#fca5a5}
-        .badge.warning{background:#451a03;color:#fcd34d}
-        .badge.info{background:#0c4a6e;color:#7dd3fc}
-        .finding{background:#1e293b;border-radius:8px;padding:12px;margin-bottom:8px;border-left:3px solid #ef4444}
-        .finding.warning{border-left-color:#f59e0b}
-        .finding .title{font-weight:600;font-size:13px;color:#fff}
-        .finding .meta{font-size:11px;color:#8b95a5;margin-top:4px}
-        .finding .excerpt{font-size:11px;color:#67e8f9;margin-top:4px;font-family:monospace;word-break:break-all}
-        .scroll-box{max-height:400px;overflow-y:auto}
-        .empty{text-align:center;padding:40px;color:#8b95a5}
-        .chart-container{position:relative;height:220px}
-        .flash{padding:10px 18px;border-radius:8px;margin-bottom:15px;font-size:13px}
-        .flash.success{background:#064e3b;color:#6ee7b7;border:1px solid #10b981}
-        .filters{margin-bottom:20px;display:flex;flex-wrap:wrap;gap:10px;align-items:center;font-size:13px}
-        .filters input,.filters select,.filters button{background:#1e293b;color:#e0e6ed;border:1px solid #334155;border-radius:6px;padding:7px}
-        .filters a{color:#00d4ff;margin-right:10px}
-        .filters div{width:100%}
-        @media(max-width:800px){.grid2{grid-template-columns:1fr}}
-        .card{overflow-x:auto}
-    </style>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
 <div class="header">
-    <h1>🔍 DFIR Forensics Dashboard</h1>
+    <h1>DFIR Forensics Dashboard</h1>
     <div class="nav">
-        <a href="/">📁 Upload</a>
-        <a href="/dashboard">📊 Dashboard</a>
+        <a href="/">Upload</a>
+        <a href="/dashboard">Dashboard</a>
         <form action="{{ url_for('download_report') }}" method="get" style="display:inline;margin-left:20px">
             {% for k, v in args.items() if k != 'tz' %}<input type="hidden" name="{{ k }}" value="{{ v }}">{% endfor %}
             <label>Report timezone <select name="tz">{% for k, v in zones.items() %}<option value="{{ k }}" {{ 'selected' if tz==k }}>{{ v }}</option>{% endfor %}</select></label>
@@ -90,7 +46,7 @@
         {% for a in alerts %}<a class="badge {{ a.severity }}" style="display:inline-block;margin:3px" href="/dashboard?alerts_only=1{% if a.code.startswith('EID-') %}&event_ids={{ a.code[4:] }}{% endif %}">{{ a.title }} × {{ a.count }}</a>{% else %}No alerts match.{% endfor %}
     </div>
 
-    {% if assumed %}<p style="color:#fcd34d;font-size:13px;margin-bottom:12px">{{ assumed }} events had no timezone in the log and are assumed to be UTC. Check the source system before relying on their order.</p>{% endif %}
+    {% if assumed %}<p class="warn">{{ assumed }} events had no timezone in the log and are assumed to be UTC. Check the source system before relying on their order.</p>{% endif %}
 
     <!-- Stats Row -->
     <div class="stats-row">
@@ -98,18 +54,18 @@
         <div class="stat-card green"><div class="num">{{ stats.total_sources }}</div><div class="label">Evidence Sources</div></div>
         <div class="stat-card red"><div class="num">{{ stats.critical_events }}</div><div class="label">Critical Events</div></div>
         <div class="stat-card yellow"><div class="num">{{ stats.tampered_events }}</div><div class="label">Tampered Events</div></div>
-        <div class="stat-card purple"><div class="num">{{ stats.total_findings }}</div><div class="label">Tampering Findings</div></div>
+        <div class="stat-card purple"><div class="num">{{ stats.total_findings }}</div><div class="label">Findings</div></div>
         <div class="stat-card"><div class="num">{{ stats.bookmarked_events }}</div><div class="label">Bookmarked</div></div>
     </div>
 
     <!-- Charts -->
     <div class="grid2">
         <div class="card">
-            <h3>📈 Event Timeline Histogram</h3>
+            <h3>Event Timeline Histogram</h3>
             <div class="chart-container"><canvas id="histChart"></canvas></div>
         </div>
         <div class="card">
-            <h3>📊 Event Breakdown</h3>
+            <h3>Event Breakdown</h3>
             <div class="grid3" style="margin:0">
                 <div class="chart-container"><canvas id="typeChart"></canvas></div>
                 <div class="chart-container"><canvas id="sevChart"></canvas></div>
@@ -120,7 +76,7 @@
     <!-- Findings + Sources -->
     <div class="grid2">
         <div class="card">
-            <h3>🚨 Findings ({{ findings|length }})</h3>
+            <h3>Findings ({{ findings|length }})</h3>
             <div class="scroll-box">
             {% if findings %}
                 {% for f in findings[:200] %}
@@ -128,7 +84,7 @@
                     <div class="title"><span class="badge {{ f.severity }}">{{ f.severity|upper }}</span> [{{ f.rule_code }}] {{ f.title }}</div>
                     <div class="meta">{{ f.category }} · {{ local(f.timestamp_utc) }}</div>
                     <div class="excerpt">{{ f.evidence_excerpt }}</div>
-                    <div class="meta" style="color:#6ee7b7">💡 {{ f.recommendation }}</div>
+                    <div class="meta" >💡 {{ f.recommendation }}</div>
                 </div>
                 {% endfor %}
             {% else %}
@@ -137,7 +93,7 @@
             </div>
         </div>
         <div class="card">
-            <h3>📂 Evidence Sources ({{ sources|length }})</h3>
+            <h3>Evidence Sources ({{ sources|length }})</h3>
             <div class="scroll-box">
             {% if sources %}
             <table>
@@ -152,14 +108,14 @@
                 {% endfor %}
             </table>
             {% else %}
-                <div class="empty">No files uploaded yet. <a href="/" style="color:#00d4ff">Upload files</a></div>
+                <div class="empty">No files uploaded yet. <a href="/" >Upload files</a></div>
             {% endif %}
             </div>
             <div style="margin-top:15px;">
-                <h3>📋 Timeline Range</h3>
-                <p style="font-size:13px;color:#8b95a5;margin-top:5px">
-                    <strong style="color:#fff">Earliest:</strong> {{ local(stats.earliest_event_utc) }}<br>
-                    <strong style="color:#fff">Latest:</strong> {{ local(stats.latest_event_utc) }}
+                <h3>Timeline Range</h3>
+                <p style="font-size:13px;margin-top:5px">
+                    <strong >Earliest:</strong> {{ local(stats.earliest_event_utc) }}<br>
+                    <strong >Latest:</strong> {{ local(stats.latest_event_utc) }}
                 </p>
             </div>
         </div>
@@ -167,14 +123,14 @@
 
     <!-- Timeline Table -->
     <div class="card">
-        <h3>🕐 Forensic Timeline (showing {{ events|length }} of {{ matched }} matching)</h3>
+        <h3>Forensic Timeline (showing {{ events|length }} of {{ matched }} matching)</h3>
         <div class="scroll-box" style="max-height:500px">
         {% if events %}
         <table>
             <tr><th>Time ({{ zones[tz] }})</th><th>Source</th><th>Type</th><th>Event ID</th><th>Actor</th><th>Host</th><th>Summary</th><th>Severity</th><th>Tampered</th></tr>
             {% for e in events %}
             <tr>
-                <td style="white-space:nowrap;font-family:monospace;font-size:11px"><a style="color:#00d4ff" href="{{ url_for('event_detail', event_id=e.id, tz=tz) }}">{{ '★ ' if e.is_bookmarked }}{{ local(e.timestamp_utc) }}</a></td>
+                <td style="white-space:nowrap;font-family:monospace;font-size:11px"><a  href="{{ url_for('event_detail', event_id=e.id, tz=tz) }}">{{ '★ ' if e.is_bookmarked }}{{ local(e.timestamp_utc) }}</a></td>
                 <td>{{ e.source_name }}</td>
                 <td>{{ e.event_type }}</td>
                 <td>{{ e.event_id }}</td>
@@ -187,12 +143,12 @@
             {% endfor %}
         </table>
         <p style="padding:10px;font-size:13px">
-            {% if page > 1 %}<a style="color:#00d4ff" href="{{ url_for('dashboard', page=page-1, **args) }}">Previous</a>{% endif %}
+            {% if page > 1 %}<a  href="{{ url_for('dashboard', page=page-1, **args) }}">Previous</a>{% endif %}
             Page {{ page }} of {{ pages }}
-            {% if page < pages %}<a style="color:#00d4ff" href="{{ url_for('dashboard', page=page+1, **args) }}">Next</a>{% endif %}
+            {% if page < pages %}<a  href="{{ url_for('dashboard', page=page+1, **args) }}">Next</a>{% endif %}
         </p>
         {% else %}
-            <div class="empty">No events yet. <a href="/" style="color:#00d4ff">Upload evidence files</a> to generate the timeline.</div>
+            <div class="empty">No events yet. <a href="/" >Upload evidence files</a> to generate the timeline.</div>
         {% endif %}
         </div>
     </div>
